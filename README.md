@@ -1,6 +1,7 @@
 # drone-tracker
 
 This is a personal project I did alongside my Master's degree, to start learning ArduPilot, ROS 2, Gazebo and pymavlink.
+
 I had some trouble understanding the order of the MAVLink commands ArduPilot expects (GUIDED mode, arming, takeoff), and getting YOLO to reliably detect a simulated car.
 
 A simulated drone that detects a car with YOLO and follows it autonomously, built with **ROS 2 Humble**, **Gazebo Harmonic** and **ArduPilot SITL**.
@@ -20,8 +21,8 @@ Onboard camera with YOLO detections
 ## How it works
 
 ```
-Gazebo camera ──ros_gz_bridge──▶ /camera/image ──▶ detector ──▶ /detections/detection ──▶ follower ──MAVLink──▶ ArduPilot SITL
-                                                       └──▶ /detections/image ──▶ viewer
+Gazebo camera -> ros_gz_bridge -> /camera/image -> detector -> /detections/detection -> follower (MAVLink) -> ArduPilot SITL
+                                                       └─> /detections/image -> viewer
 ```
 
 | Node | Role |
@@ -34,8 +35,8 @@ Gazebo camera ──ros_gz_bridge──▶ /camera/image ──▶ detector ─�
 
 The follower uses the position of the car in the image directly, without estimating its position in the world (the same principle as a line-following robot).
 
-- **Horizontal offset → yaw rate.** If the car is on the right of the image, the drone turns right.
-- **Vertical offset → forward speed.** The camera is tilted down at a fixed angle and the drone flies at a fixed altitude, so the height of the car in the image tells how far it is: high in the image means far (move forward), low means close (move back). This is more robust than using the box size, which changes with the car's orientation.
+- **Horizontal offset -> yaw rate.** If the car is on the right of the image, the drone turns right.
+- **Vertical offset -> forward speed.** The camera is tilted down at a fixed angle and the drone flies at a fixed altitude, so the height of the car in the image tells how far it is: high in the image means far (move forward), low means close (move back).
 - Both offsets are normalized to [-1, 1] and fed to proportional controllers. The forward target is set slightly below the image center so the drone stays closer to the car.
 - **Watchdog:** if no car has been detected for 0.5 s, the drone receives zero velocities and hovers.
 
@@ -101,7 +102,7 @@ Check the detections with `ros2 topic echo /detections/detection`.
 
 ## Known limitations
 
-- **Detection:** the YOLO model is pre-trained on real photos (COCO). It detects the simulated car very well from the side, but loses it when the car is far away and seen from behind. Fine-tuning on images from the simulation would fix this.
+- **Detection:** the YOLO model is pre-trained on real photos (COCO). It detects the simulated car very well from the side, but loses it when the car is far away and seen from behind.
 - **Control:** a proportional controller alone lags behind a moving target, so the car drifts toward the top of the image when it drives fast. An integral term would remove this lag.
 - The camera gimbal is not stabilized: when the drone tilts to accelerate, the car moves in the image, which limits the gains that can be used.
 
@@ -116,10 +117,7 @@ Check the detections with `ros2 topic echo /detections/detection`.
 - [ ] Orbit around the car, state machine (search / track / lost)
 - [ ] Target geolocation (pixel → camera → drone → world) and position-based control
 
-## Development notes
-
-The ROS 2 nodes (`detector`, `follower`, `viewer`) were written by me. I used Claude (AI) as a tutor
-to learn ROS 2 and MAVLink, and to generate parts I did not focus on: the Gazebo world setup and a draft of this README.
+Gazebo world, launch scripts and README draft done with the help of Claude (AI).
 
 ## License
 
